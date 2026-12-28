@@ -1,0 +1,59 @@
+name: Dump IL2CPP Offsets
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'Direct APK URL'
+        required: true
+        default: 'https://github.com/Patrick-9936/bs-apk-mirror/releases/download/v70.877/nb_70.877_release_27b91f81.apk'
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Download APK
+        run: |
+          curl -L -o base.apk "${{ github.event.inputs.apk_url }}"
+          ls -lh base.apk
+
+      - name: Extract libil2cpp.so and metadata
+        run: |
+          mkdir -p extracted
+          unzip -o base.apk "lib/arm64-v8a/libil2cpp.so" -d extracted || true
+          unzip -o base.apk "*global-metadata.dat" -d extracted || true
+          find extracted -type f
+
+      - name: Download Il2CppDumper
+        run: |
+          curl -L -o dumper.zip "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net8-linux-x64.zip" || \
+          curl -L -o dumper.zip "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-linux-x64.zip"
+          mkdir -p dumper
+          unzip -o dumper.zip -d dumper
+          chmod +x dumper/Il2CppDumper || true
+          ls -la dumper
+
+      - name: Run Il2CppDumper
+        run: |
+          LIB=$(find extracted -name "libil2cpp.so" | head -n 1)
+          META=$(find extracted -name "global-metadata.dat" | head -n 1)
+          echo "LIB=$LIB"
+          echo "META=$META"
+          if [ -z "$LIB" ] || [ -z "$META" ]; then
+            echo "ОШИБКА: libil2cpp.so или global-metadata.dat не найдены"
+            exit 1
+          fi
+          ./dumper/Il2CppDumper "$LIB" "$META" dump_out
+
+      - name: Upload Dump Result
+        uses: actions/upload-artifact@v4
+        with:
+          name: il2cpp-dump
+          path: dump_out/
