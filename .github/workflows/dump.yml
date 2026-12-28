@@ -1,4 +1,4 @@
-name: Dump IL2CPP Offsets
+name: Dump Nulls Brawl Offsets
 on:
   workflow_dispatch:
     inputs:
@@ -18,17 +18,17 @@ jobs:
         run: |
           curl -L -o base.apk "${{ github.event.inputs.apk_url }}"
           ls -lh base.apk
-          echo "--- Проверка наличия ключевых файлов в APK ---"
-          unzip -l base.apk | grep -E "libil2cpp|global-metadata" || echo "Не найдено через unzip -l"
 
       - name: Extract entire APK
         run: |
           mkdir -p extracted
           unzip -o base.apk -d extracted
-          echo "--- Поиск libil2cpp.so ---"
-          find extracted -name "libil2cpp.so"
-          echo "--- Поиск global-metadata.dat* ---"
+          echo "--- Поиск libg.so ---"
+          find extracted -name "libg.so"
+          echo "--- Поиск global-metadata.dat ---"
           find extracted -name "global-metadata.dat*"
+          echo "--- Поиск libil2cpp.so (на всякий случай) ---"
+          find extracted -name "libil2cpp.so" || true
 
       - name: Download Il2CppDumper for Linux
         run: |
@@ -36,15 +36,15 @@ jobs:
           tar -xzvf dumper.tar.gz
           chmod +x Il2CppDumper
 
-      - name: Run Il2CppDumper
+      - name: Run Il2CppDumper on libg.so
         run: |
-          LIB=$(find extracted -name "libil2cpp.so" | head -n 1)
-          META=$(find extracted -name "global-metadata.dat*" | head -n 1)
+          LIB=$(find extracted -name "libg.so" | head -n 1)
+          META=$(find extracted -name "global-metadata.dat" | head -n 1)
           echo "LIB=$LIB"
           echo "META=$META"
           if [ -z "$LIB" ] || [ -z "$META" ]; then
-            echo "Файлы не найдены. Вывожу список всех .so и .dat:"
-            find extracted -type f \( -name "*.so" -o -name "*.dat" \) | head -n 50
+            echo "ОШИБКА: libg.so или global-metadata.dat не найдены"
+            find extracted -type f \( -name "*.so" -o -name "*.dat" \) | head -n 100
             exit 1
           fi
           ./Il2CppDumper "$LIB" "$META" dump_out
@@ -52,5 +52,5 @@ jobs:
       - name: Upload Dump Result
         uses: actions/upload-artifact@v4
         with:
-          name: il2cpp-dump
+          name: nulls-dump
           path: dump_out/
