@@ -14,11 +14,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-
       - name: Download APK
         run: |
           curl -L -o base.apk "${{ github.event.inputs.apk_url }}"
@@ -31,14 +26,13 @@ jobs:
           unzip -o base.apk "*global-metadata.dat" -d extracted || true
           find extracted -type f
 
-      - name: Download Il2CppDumper
+      - name: Download Il2CppDumper for Linux
         run: |
-          curl -L -o dumper.zip "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net8-linux-x64.zip" || \
-          curl -L -o dumper.zip "https://github.com/Perfare/Il2CppDumper/releases/download/v6.7.46/Il2CppDumper-net6-linux-x64.zip"
-          mkdir -p dumper
-          unzip -o dumper.zip -d dumper
-          chmod +x dumper/Il2CppDumper || true
-          ls -la dumper
+          curl -L -o dumper.tar.gz "https://github.com/silvachaves241/Il2CppDumper/releases/download/v0.1.4/Il2CppDumper-v0.1.4-linux-x64.tar.gz"
+          ls -lh dumper.tar.gz
+          tar -xzvf dumper.tar.gz
+          chmod +x Il2CppDumper
+          ls -la
 
       - name: Run Il2CppDumper
         run: |
@@ -50,7 +44,7 @@ jobs:
             echo "ОШИБКА: libil2cpp.so или global-metadata.dat не найдены"
             exit 1
           fi
-          ./dumper/Il2CppDumper "$LIB" "$META" dump_out
+          ./Il2CppDumper "$LIB" "$META" dump_out
 
       - name: Upload Dump Result
         uses: actions/upload-artifact@v4
