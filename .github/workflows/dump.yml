@@ -18,30 +18,33 @@ jobs:
         run: |
           curl -L -o base.apk "${{ github.event.inputs.apk_url }}"
           ls -lh base.apk
+          echo "--- Проверка наличия ключевых файлов в APK ---"
+          unzip -l base.apk | grep -E "libil2cpp|global-metadata" || echo "Не найдено через unzip -l"
 
-      - name: Extract libil2cpp.so and metadata
+      - name: Extract entire APK
         run: |
           mkdir -p extracted
-          unzip -o base.apk "lib/arm64-v8a/libil2cpp.so" -d extracted || true
-          unzip -o base.apk "*global-metadata.dat" -d extracted || true
-          find extracted -type f
+          unzip -o base.apk -d extracted
+          echo "--- Поиск libil2cpp.so ---"
+          find extracted -name "libil2cpp.so"
+          echo "--- Поиск global-metadata.dat* ---"
+          find extracted -name "global-metadata.dat*"
 
       - name: Download Il2CppDumper for Linux
         run: |
           curl -L -o dumper.tar.gz "https://github.com/silvachaves241/Il2CppDumper/releases/download/v0.1.4/Il2CppDumper-v0.1.4-linux-x64.tar.gz"
-          ls -lh dumper.tar.gz
           tar -xzvf dumper.tar.gz
           chmod +x Il2CppDumper
-          ls -la
 
       - name: Run Il2CppDumper
         run: |
           LIB=$(find extracted -name "libil2cpp.so" | head -n 1)
-          META=$(find extracted -name "global-metadata.dat" | head -n 1)
+          META=$(find extracted -name "global-metadata.dat*" | head -n 1)
           echo "LIB=$LIB"
           echo "META=$META"
           if [ -z "$LIB" ] || [ -z "$META" ]; then
-            echo "ОШИБКА: libil2cpp.so или global-metadata.dat не найдены"
+            echo "Файлы не найдены. Вывожу список всех .so и .dat:"
+            find extracted -type f \( -name "*.so" -o -name "*.dat" \) | head -n 50
             exit 1
           fi
           ./Il2CppDumper "$LIB" "$META" dump_out
