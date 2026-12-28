@@ -26,8 +26,7 @@ jobs:
           distribution: "temurin"
 
       - name: Set up Android NDK
-        uses: android-actions/setup-android@v3
-
+        uses: android-actions/setup-android@v4
       - name: Install NDK r25c
         run: |
           echo "y" | sdkmanager "ndk;25.2.9519653"
