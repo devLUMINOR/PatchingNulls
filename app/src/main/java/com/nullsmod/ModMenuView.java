@@ -80,7 +80,7 @@ public class ModMenuView extends LinearLayout {
         mStatusDot.setPadding(0, 0, dp(6), 0);
 
         TextView title = new TextView(ctx);
-        title.setText("NullsMod");
+        title.setText("FreshHub v1.0.3");
         title.setTextColor(ACCENT);
         title.setTextSize(13);
         title.setTypeface(Typeface.DEFAULT_BOLD);
